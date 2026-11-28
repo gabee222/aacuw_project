@@ -1,5 +1,7 @@
 import sqlite3
 import matplotlib.pyplot as plt
+from statistics import correlation
+import numpy as np
 
 rows = [ (2017, 161, 481, 289, 288, None),
         (2018, 174, 549, 288, 320, None),
@@ -13,19 +15,35 @@ rows = [ (2017, 161, 481, 289, 288, None),
         (2026, 202, 469, 390, None, None),
 ]
 
-year = [r[0] for r in rows]
-playerExpenses = [r[1] for r in rows]
-winPct = [r[2] for r in rows]
-revenue = [r[3] for r in rows]
-nextRevenue = [r[4] for r in rows]
-notes = [r[5] for r in rows]
+valid_rows = [r for r in rows if r[5] != "COVID"]
+
+year = [r[0] for r in valid_rows]
+playerExpenses = [r[1] for r in valid_rows]
+winPct = [r[2] for r in valid_rows]
+revenue = [r[3] for r in valid_rows]
+nextRevenue = [r[4] for r in valid_rows]
+notes = [r[5] for r in valid_rows]
+regular = [r for r in valid_rows if r[5] != "MADE PLAYOFFS"]
+playoff = [r for r in valid_rows if r[5] == "MADE PLAYOFFS"]
 
 plt.figure()
-plt.scatter(playerExpenses, winPct)
+plt.scatter([r[1] for r in regular], [r[2] for r in regular], color="steelblue", label="Did Not Make Playoffs")
+plt.scatter([r[1] for r in playoff], [r[2] for r in playoff], color="goldenrod", label="Made Playoffs")
 plt.xlabel("Player Expenses ($M)")
 plt.ylabel("Wins / 1000 Games")
 plt.title("Player Expenses Relation to Win Percentage")
+r_val = correlation(playerExpenses, winPct)
+slope, intercept = np.polyfit(playerExpenses, winPct, 1)
+plt.plot(
+    [r[1] for r in valid_rows],
+    slope * np.array(playerExpenses) + intercept,
+    "--",
+    color="gray",
+    label=f"Trendline (r = {r_val:.2f})"
+)
+plt.legend()
 plt.savefig("expenses_v_wins.png")
+
 
 plt.figure()
 plt.scatter(winPct, nextRevenue)
